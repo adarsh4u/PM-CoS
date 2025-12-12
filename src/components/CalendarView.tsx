@@ -112,18 +112,21 @@ const CalendarView = () => {
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.5 }}
                         className={cn(
-                          "absolute left-1 right-1 rounded-md p-2 text-xs border shadow-sm cursor-pointer hover:shadow-md transition-all group overflow-hidden",
-                          isFocus ? "bg-purple-50 border-purple-200" : "bg-white border-gray-200"
+                          "absolute left-1 right-1 rounded-md p-1.5 text-xs border shadow-sm cursor-pointer transition-all group overflow-hidden flex flex-col",
+                          isFocus ? "bg-purple-50 border-purple-200" : "bg-white border-gray-200",
+                          // For very short events, show side-by-side
+                          parseInt(style.height as string) < 40 ? "flex-row items-center gap-2" : ""
                         )}
                         style={{ 
                           ...style,
+                          minHeight: '28px', // Ensure at least enough space for one line
                           borderLeftWidth: goalColor ? '4px' : '1px',
-                          borderLeftColor: goalColor || (isFocus ? '#a855f7' : '#e5e7eb')
+                          borderLeftColor: goalColor || (isFocus ? '#a855f7' : '#e5e7eb'),
                         }}
                       >
                         {/* Alignment Triangle */}
                         {!isFocus && (
-                          <div className="absolute top-1 right-1 z-10">
+                          <div className={cn("absolute right-1 z-10", parseInt(style.height as string) < 40 ? "top-1/2 -translate-y-1/2" : "top-1")}>
                              <div className="relative group/tooltip">
                                 <AlignmentIcon alignment={event.alignment} />
                                 {event.alignment === 'red' && (
@@ -135,17 +138,22 @@ const CalendarView = () => {
                           </div>
                         )}
 
-                        <div className="font-semibold text-gray-800 truncate pr-4">{event.title}</div>
-                        <div className="text-gray-500 truncate">
-                          {format(event.start, 'h:mm')} - {format(event.end, 'h:mm a')}
-                        </div>
+                        <div className={cn("font-semibold text-gray-800 truncate leading-tight", parseInt(style.height as string) < 40 ? "max-w-[70%]" : "pr-4")}>{event.title}</div>
+
+                        {/* Hide time if very short, unless hovered or flex row involved? Actually flex row handles it better but space is tight. */}
+                        {parseInt(style.height as string) >= 40 && (
+                          <div className="text-gray-500 truncate text-[10px] mt-0.5">
+                            {format(event.start, 'h:mm')} - {format(event.end, 'h:mm a')}
+                          </div>
+                        )}
                         
-                        {isFocus && (
-                          <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700">
+                        {isFocus && parseInt(style.height as string) >= 50 && (
+                          <div className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700 w-fit">
                             Focus Time
                           </div>
                         )}
                       </motion.div>
+
                     );
                   })}
                 </AnimatePresence>

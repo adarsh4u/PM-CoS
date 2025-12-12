@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { AppState, Goal, CalendarEvent, ChatMessage, DocAnalysis } from '../types';
 import { INITIAL_GOALS, INITIAL_EVENTS, IMPORTED_EVENTS, INITIAL_CHAT } from '../data/mockData';
 import { addHours, startOfWeek, addDays, setHours } from 'date-fns';
+import { initGoogleClient, loginToGoogle, fetchUpcomingEvents, GoogleEvent } from '../utils/googleCalendar';
+
 
 interface AppContextType extends AppState {
   setTab: (tab: 'command-center' | 'insights' | 'doc-insights') => void;
@@ -21,7 +23,7 @@ interface AppContextType extends AppState {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [currentTab, setCurrentTab] = useState<'command-center' | 'insights'>('command-center');
+  const [currentTab, setCurrentTab] = useState<'command-center' | 'insights' | 'doc-insights'>('command-center');
   const [goals, setGoals] = useState<Goal[]>(INITIAL_GOALS);
   const [events, setEvents] = useState<CalendarEvent[]>(INITIAL_EVENTS);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>(INITIAL_CHAT);
@@ -33,18 +35,47 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const setTab = (tab: 'command-center' | 'insights' | 'doc-insights') => setCurrentTab(tab);
 
+  // Initialize Google Client on mount
+  React.useEffect(() => {
+    initGoogleClient(() => {
+      console.log('Google Client Initialized');
+    });
+  }, []);
+
   const connectCalendar = async () => {
     setIsCalendarLoading(true);
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        setIsCalendarConnected(true);
-        setUserEmail('sujinpark@google.com');
-        setEvents(IMPORTED_EVENTS);
-        addChatMessage("Successfully connected to Google Calendar (sujinpark@google.com). I've imported your events for this week and analyzed them against your goals.", 'system');
-        setIsCalendarLoading(false);
-        resolve();
-      }, 1500);
-    });
+    try {
+      await loginToGoogle();
+      setIsCalendarConnected(true);
+
+      const googleEvents = await fetchUpcomingEvents();
+
+      // Transform Google Events to App Events
+      const newEvents: CalendarEvent[] = googleEvents
+        .filter(ge => ge.start.dateTime && ge.end.dateTime) // Filter out all-day events (which only have 'date')
+        .map((ge) => ({
+          id: ge.id,
+          title: ge.summary || 'No Title',
+          start: new Date(ge.start.dateTime!), // We know it exists from filter
+          end: new Date(ge.end.dateTime!),
+          alignment: 'green', // Default to green for now, or analyze later
+          type: 'meeting',
+        }));
+
+      setEvents(newEvents);
+
+      // Get user email if possible (not directly from calendar API token but we can assume success or fetch profile)
+      // For now, let's just say "Connected Account"
+      setUserEmail('Google User');
+
+      addChatMessage(`Successfully connected to Google Calendar. Imported ${newEvents.length} upcoming events.`, 'system');
+
+    } catch (error) {
+      console.error('Failed to connect calendar', error);
+      addChatMessage("Failed to connect to Google Calendar. Please check your configuration.", 'system');
+    } finally {
+      setIsCalendarLoading(false);
+    }
   };
 
   const addGoal = (title: string) => {
