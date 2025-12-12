@@ -51,3 +51,12 @@ A React + TypeScript application that serves as a command center for managing we
 - December 12, 2025: Initial import and Replit environment setup
   - Configured Vite to use port 5000 and allow all hosts
   - Set up deployment configuration for static hosting
+  - Google Calendar integration: User dismissed Replit integration
+  - Implementation: Manual OAuth flow with backend server
+  - Status: In progress - implementing backend OAuth handler
+
+## Integration Notes
+- Google Calendar: Manual implementation (OAuth 2.0)
+  - Frontend: Login button in Sidebar
+  - Backend: Express server handling OAuth callback
+  - Environment: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI (optional)
